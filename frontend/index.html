@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portail Réseau Mistral</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===== En-tête : change selon l'état de connexion ===== -->
+  <header class="entete">
+    <a href="#/" class="logo">🚌 Mistral</a>
+    <nav class="menu">
+      <a href="#/">Accueil</a>
+      <a href="#/lignes">Lignes</a>
+      <a href="#/favoris" id="lien-favoris" hidden>★ Favoris</a>
+      <span id="pseudo-affiche" class="pseudo" hidden></span>
+      <a href="#/connexion" id="lien-connexion">Se connecter</a>
+      <button id="bouton-deconnexion" class="bouton-lien" hidden>Déconnexion</button>
+    </nav>
+  </header>
+
+  <!-- ===== Contenu : rempli par js/app.js selon la page demandée ===== -->
+  <main id="contenu" class="contenu">
+    <p class="chargement">Chargement…</p>
+  </main>
+
+  <footer class="pied">
+    Données : Réseau Mistral / Métropole TPM — transport.data.gouv.fr (licence ODbL).
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

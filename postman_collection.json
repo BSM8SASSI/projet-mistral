@@ -1,0 +1,544 @@
+{
+  "info": {
+    "name": "Portail Réseau Mistral — API",
+    "description": "Remplacez les variables arret_id et ligne_id (onglet Variables) par des identifiants réels de votre base.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Lignes",
+      "item": [
+        {
+          "name": "Liste des lignes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lignes.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lignes.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail d'une ligne",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lignes.php?id={{ligne_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lignes.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{ligne_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail ligne — autre sens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lignes.php?id={{ligne_id}}&sens=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lignes.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{ligne_id}}"
+                },
+                {
+                  "key": "sens",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 404 — ligne inconnue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lignes.php?id=INCONNU",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lignes.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "INCONNU"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Arrêts",
+      "item": [
+        {
+          "name": "Recherche \"gare\"",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/arrets.php?recherche=gare",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "arrets.php"
+              ],
+              "query": [
+                {
+                  "key": "recherche",
+                  "value": "gare"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Fiche d'un arrêt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/arrets.php?id={{arret_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "arrets.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{arret_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 400 — recherche vide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/arrets.php?recherche=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "arrets.php"
+              ],
+              "query": [
+                {
+                  "key": "recherche",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 404 — arrêt inconnu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/arrets.php?id=INCONNU",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "arrets.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "INCONNU"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Horaires",
+      "item": [
+        {
+          "name": "Prochains passages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/horaires.php?arret={{arret_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "horaires.php"
+              ],
+              "query": [
+                {
+                  "key": "arret",
+                  "value": "{{arret_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Passages filtrés ligne + sens + heure",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/horaires.php?arret={{arret_id}}&ligne={{ligne_id}}&sens=0&heure=08:00",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "horaires.php"
+              ],
+              "query": [
+                {
+                  "key": "arret",
+                  "value": "{{arret_id}}"
+                },
+                {
+                  "key": "ligne",
+                  "value": "{{ligne_id}}"
+                },
+                {
+                  "key": "sens",
+                  "value": "0"
+                },
+                {
+                  "key": "heure",
+                  "value": "08:00"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 400 — arret manquant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/horaires.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "horaires.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 404 — arrêt inconnu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/horaires.php?arret=INCONNU",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "horaires.php"
+              ],
+              "query": [
+                {
+                  "key": "arret",
+                  "value": "INCONNU"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentification + favoris (exécuter dans l'ordre)",
+      "item": [
+        {
+          "name": "ERREUR 401 — favoris sans connexion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/favoris.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "favoris.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inscription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/inscription.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "inscription.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pseudo\": \"testeur\",\n  \"mot_de_passe\": \"secret123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "ERREUR 400 — pseudo déjà pris",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/inscription.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "inscription.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pseudo\": \"testeur\",\n  \"mot_de_passe\": \"secret123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "ERREUR 401 — mauvais mot de passe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/connexion.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "connexion.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pseudo\": \"testeur\",\n  \"mot_de_passe\": \"faux\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Connexion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/connexion.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "connexion.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pseudo\": \"testeur\",\n  \"mot_de_passe\": \"secret123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Qui suis-je ?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/moi.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "moi.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ajouter un favori",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/favoris.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "favoris.php"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"arret_id\": \"{{arret_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister mes favoris",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/favoris.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "favoris.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Supprimer un favori",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/favoris.php?arret={{arret_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "favoris.php"
+              ],
+              "query": [
+                {
+                  "key": "arret",
+                  "value": "{{arret_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Déconnexion",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/deconnexion.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "deconnexion.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 401 — favoris après déconnexion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/favoris.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "favoris.php"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost/projet-mistral/backend/api"
+    },
+    {
+      "key": "arret_id",
+      "value": "A001"
+    },
+    {
+      "key": "ligne_id",
+      "value": "R1"
+    }
+  ]
+}

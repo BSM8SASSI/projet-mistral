@@ -1,0 +1,118 @@
+# Portail Réseau Mistral
+
+Site de consultation des lignes, arrêts et horaires théoriques du réseau de bus Mistral (Toulon Provence Méditerranée), avec une architecture **front-end / back-end séparée** :
+
+- `backend/` : API PHP qui ne renvoie **que du JSON** (PDO + MySQL)
+- `frontend/` : site statique HTML / CSS / JavaScript qui interroge l'API avec `fetch()`
+
+Données : Réseau Mistral / Métropole TPM, [transport.data.gouv.fr](https://transport.data.gouv.fr), licence ODbL.
+
+---
+
+## 1. Installation (XAMPP)
+
+1. Installer **XAMPP** et démarrer **Apache** et **MySQL**.
+2. Copier le dossier `projet-mistral/` dans `C:\xampp\htdocs\` (Windows) ou `/Applications/XAMPP/htdocs/` (Mac).
+3. **Créer la base** : ouvrir http://localhost/phpmyadmin → onglet *Importer* → choisir `backend/sql/import.sql` → *Exécuter*.
+4. **Configurer la connexion** si besoin dans `backend/config/connexion.php` (par défaut : utilisateur `root`, mot de passe vide).
+5. **Importer les données GTFS** :
+   - télécharger le GTFS : `https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-toulon/exports/gtfs-complet.zip`
+   - le dézipper dans `backend/sql/gtfs/` (on doit avoir `backend/sql/gtfs/routes.txt`, `stops.txt`…)
+   - choisir les lignes dans `$LIGNES_A_IMPORTER` en haut de `backend/sql/import_gtfs.php`
+   - ouvrir http://localhost/projet-mistral/backend/sql/import_gtfs.php (ou `php import_gtfs.php` en ligne de commande)
+   - si un numéro de ligne n'existe pas, le script affiche la liste des numéros disponibles
+
+## 2. Lancement
+
+Ouvrir : **http://localhost/projet-mistral/frontend/**
+
+> ⚠ Toujours passer par `http://localhost/...` (Apache). Ne pas ouvrir `index.html` en double-cliquant ni avec Live Server : le frontend et l'API doivent être sur la même adresse pour que le cookie de session (connexion) fonctionne.
+
+## 3. Arborescence
+
+```
+projet-mistral/
+├── backend/
+│   ├── config/connexion.php     connexion PDO
+│   ├── api/
+│   │   ├── _commun.php          code partagé (JSON, erreurs, session)
+│   │   ├── lignes.php
+│   │   ├── arrets.php
+│   │   ├── horaires.php
+│   │   ├── favoris.php          endpoint protégé
+│   │   └── auth/  inscription.php · connexion.php · deconnexion.php · moi.php
+│   └── sql/
+│       ├── import.sql           création des tables
+│       └── import_gtfs.php      import des fichiers GTFS
+├── frontend/
+│   ├── index.html
+│   ├── css/style.css
+│   └── js/app.js
+├── postman_collection.json
+└── README.md
+```
+
+## 4. Base de données
+
+| Table | Contenu | Source GTFS |
+|---|---|---|
+| `lignes` | id, numéro, nom, couleur | routes.txt |
+| `arrets` | id, nom, latitude, longitude | stops.txt |
+| `courses` | un passage d'un bus : ligne, service, direction, sens | trips.txt |
+| `horaires` | heure de passage de chaque course à chaque arrêt | stop_times.txt |
+| `calendrier`, `calendrier_dates` | jours de circulation et exceptions | calendar.txt, calendar_dates.txt |
+| `ligne_arret` | **table de liaison** : arrêts desservis par chaque ligne, dans l'ordre, par sens | calculée à l'import |
+| `utilisateurs` | id, pseudo, mot de passe **haché** | — |
+| `favoris` | arrêts favoris de chaque utilisateur | — |
+
+## 5. Endpoints de l'API
+
+Base : `http://localhost/projet-mistral/backend/api`
+
+| Méthode | URL | Description | Codes |
+|---|---|---|---|
+| GET | `/lignes.php` | Liste des lignes | 200 |
+| GET | `/lignes.php?id=ID&sens=0` | Détail d'une ligne + arrêts ordonnés (`sens` 0 ou 1, optionnel) | 200, 400, 404 |
+| GET | `/arrets.php?recherche=gare` | Recherche d'arrêts par nom (insensible casse/accents) | 200, 400 |
+| GET | `/arrets.php?id=ID` | Fiche d'un arrêt + lignes qui le desservent | 200, 400, 404 |
+| GET | `/horaires.php?arret=ID` | Prochains passages. Options : `ligne`, `sens`, `heure=HH:MM`, `date=AAAA-MM-JJ`, `limite` | 200, 400, 404 |
+| POST | `/auth/inscription.php` | Corps : `pseudo`, `mot_de_passe` | 201, 400 |
+| POST | `/auth/connexion.php` | Corps : `pseudo`, `mot_de_passe` → ouvre la session | 200, 400, 401 |
+| POST | `/auth/deconnexion.php` | Détruit la session | 200 |
+| GET | `/auth/moi.php` | État de connexion | 200 |
+| GET | `/favoris.php` | 🔒 Liste des favoris | 200, 401 |
+| POST | `/favoris.php` | 🔒 Ajoute un favori. Corps : `arret_id` | 201, 400, 401, 404 |
+| DELETE | `/favoris.php?arret=ID` | 🔒 Supprime un favori | 200, 400, 401, 404 |
+
+Toute erreur renvoie `{ "erreur": "message" }` avec le code HTTP adapté. Une erreur serveur renvoie `500` avec un message générique (le détail reste dans les logs PHP).
+
+### Exemples
+
+```
+GET /arrets.php?recherche=gare
+→ 200  [ { "id": "A001", "nom": "Gare Routière" } ]
+
+GET /horaires.php?arret=A001
+→ 200  { "arret": "Gare Routière", "arret_id": "A001", "date": "2026-11-03",
+         "passages": [ { "ligne_id": "R1", "ligne": "1", "couleur": "#E30613",
+                         "direction": "La Garde", "sens": 0, "heure": "14:32" } ] }
+
+GET /arrets.php?recherche=
+→ 400  { "erreur": "Le paramètre recherche ne doit pas être vide." }
+
+GET /favoris.php   (sans être connecté)
+→ 401  { "erreur": "Connexion requise." }
+```
+
+## 6. Sécurité
+
+- Requêtes **préparées** PDO partout, aucune concaténation de `$_GET` / `$_POST` dans le SQL.
+- Tous les paramètres sont **validés** (format, longueur) avant usage.
+- Mots de passe : `password_hash()` à l'inscription, `password_verify()` à la connexion, jamais renvoyés.
+- Endpoint protégé : la session est vérifiée **avant** toute requête SQL (`exiger_connexion()`).
+- Les erreurs techniques ne sont jamais envoyées au client.
+- Frontend : toutes les données affichées passent par `esc()` (protection XSS).
+
+## 7. Tests Postman
+
+Importer `postman_collection.json` dans Postman. Les requêtes « Connexion » puis « Favoris » utilisent le cookie de session conservé automatiquement par Postman.
