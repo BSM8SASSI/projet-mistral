@@ -192,6 +192,9 @@ async function pageLigne(id, sens = '0') {
         <a class="bouton secondaire" href="#/ligne/${encodeURIComponent(id)}/${autreSens}">⇄ Changer de sens</a>
       </div>
       <div class="carte">
+        <div id="carte-ligne" class="plan"></div>
+      </div>
+      <div class="carte">
         <h2>Arrêts desservis (${ligne.arrets.length})</h2>
         ${ligne.arrets.length === 0
           ? '<p class="vide">Aucun arrêt dans ce sens.</p>'
@@ -199,9 +202,49 @@ async function pageLigne(id, sens = '0') {
               ${ligne.arrets.map(a => `<li><a href="#/arret/${encodeURIComponent(a.id)}">${esc(a.nom)}</a></li>`).join('')}
             </ol>`}
       </div>`;
+
+    dessinerCarte('carte-ligne', ligne.arrets, ligne.couleur);
   } catch (err) {
     afficherErreur(err);
   }
+}
+
+// ----- Carte Leaflet -----
+// Une seule carte à la fois : on la détruit avant d'en créer une nouvelle (changement de page).
+let carte = null;
+
+/**
+ * Dessine une carte dans l'élément #idElement :
+ *   arrets  = [{ id, nom, lat, lon }, ...]
+ *   couleur = couleur de la ligne (trait qui relie les arrêts), ou null pour un seul arrêt
+ */
+function dessinerCarte(idElement, arrets, couleur) {
+  if (carte) { carte.remove(); carte = null; }
+  const points = arrets.filter(a => a.lat && a.lon);
+  if (points.length === 0 || typeof L === 'undefined') return; // pas de coordonnées ou Leaflet non chargé
+
+  carte = L.map(idElement);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap',
+  }).addTo(carte);
+
+  const coords = points.map(a => [Number(a.lat), Number(a.lon)]);
+
+  // Le tracé de la ligne : un trait qui relie les arrêts dans l'ordre
+  if (couleur && coords.length > 1) {
+    L.polyline(coords, { color: couleur, weight: 5, opacity: 0.8 }).addTo(carte);
+  }
+
+  // Un rond par arrêt ; clic → bulle avec un lien vers la fiche de l'arrêt
+  points.forEach((a, i) => {
+    L.circleMarker(coords[i], { radius: 6, color: couleur || '#0057b8', fillColor: 'white', fillOpacity: 1, weight: 3 })
+      .addTo(carte)
+      .bindPopup(`<a href="#/arret/${encodeURIComponent(a.id)}">${esc(a.nom)}</a>`);
+  });
+
+  if (coords.length === 1) carte.setView(coords[0], 16);
+  else carte.fitBounds(coords, { padding: [20, 20] });
 }
 
 // ----- Fiche d'un arrêt : lignes + prochains passages -----
@@ -246,7 +289,13 @@ async function pageArret(id) {
           </select>
         </div>
         <div id="passages"><p class="chargement">Chargement…</p></div>
+      </div>
+
+      <div class="carte">
+        <div id="carte-arret" class="plan petit"></div>
       </div>`;
+
+    dessinerCarte('carte-arret', [arret], null);
 
     const filtreLigne = document.getElementById('filtre-ligne');
     const filtreSens = document.getElementById('filtre-sens');

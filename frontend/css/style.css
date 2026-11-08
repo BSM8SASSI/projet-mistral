@@ -128,9 +128,14 @@ td.heure { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .pied { text-align: center; color: var(--gris); font-size: 0.8rem; padding: 16px; }
 
+/* Carte Leaflet */
+.plan { height: 380px; border-radius: 8px; }
+.plan.petit { height: 240px; }
+
 /* ===== Mobile ===== */
 @media (max-width: 600px) {
   .contenu { padding: 12px; }
   h1 { font-size: 1.3rem; }
   .menu { gap: 10px; }
+  .plan { height: 280px; }
 }
