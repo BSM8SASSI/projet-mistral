@@ -22,6 +22,11 @@ Données : Réseau Mistral / Métropole TPM, [transport.data.gouv.fr](https://tr
    - ouvrir http://localhost/projet-mistral/backend/sql/import_gtfs.php (ou `php import_gtfs.php` en ligne de commande)
    - si un numéro de ligne n'existe pas, le script affiche la liste des numéros disponibles
 
+> 💡 **Raccourci** (sans phpMyAdmin) : ouvrir dans l'ordre
+> 1. http://localhost/projet-mistral/backend/sql/installer.php → crée la base et les tables
+> 2. http://localhost/projet-mistral/backend/sql/telecharger_gtfs.php → télécharge le GTFS (si PHP ne peut pas dézipper : double-cliquer le zip dans `backend/sql/gtfs/` et extraire ici)
+> 3. http://localhost/projet-mistral/backend/sql/import_gtfs.php → remplit la base
+
 ## 2. Lancement
 
 Ouvrir : **http://localhost/projet-mistral/frontend/**

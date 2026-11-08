@@ -20,7 +20,7 @@ $DOSSIER_GTFS = __DIR__ . '/gtfs';
 
 // Numéros COURTS des lignes à importer (colonne route_short_name de routes.txt).
 // Si un numéro n'existe pas, le script affiche la liste des numéros disponibles.
-$LIGNES_A_IMPORTER = ['U', '1', '2', '3', '6', '8', '18'];
+$LIGNES_A_IMPORTER = ['U', '1', '2', '3', '6', '9', '18'];
 // ====================================================
 
 // Sécurité : ce script ne doit être lancé qu'en local
