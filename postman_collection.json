@@ -616,6 +616,89 @@
           }
         }
       ]
+    },
+    {
+      "name": "Compte (connecté)",
+      "item": [
+        {
+          "name": "Changer le mot de passe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ancien\": \"motdepasse123\", \"nouveau\": \"nouveau456\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/mot_de_passe.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "mot_de_passe.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 400 — nouveau trop court",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ancien\": \"motdepasse123\", \"nouveau\": \"abc\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/mot_de_passe.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "mot_de_passe.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Supprimer le compte",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mot_de_passe\": \"nouveau456\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/supprimer.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "supprimer.php"
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [

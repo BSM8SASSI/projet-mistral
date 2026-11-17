@@ -27,6 +27,8 @@ Données : Réseau Mistral / Métropole TPM, [transport.data.gouv.fr](https://tr
 > 2. http://localhost/projet-mistral/backend/sql/telecharger_gtfs.php → télécharge le GTFS (si PHP ne peut pas dézipper : double-cliquer le zip dans `backend/sql/gtfs/` et extraire ici)
 > 3. http://localhost/projet-mistral/backend/sql/import_gtfs.php → remplit la base
 
+> 🔄 **Après un `git pull`** qui ajoute des tables : ouvrir http://localhost/projet-mistral/backend/sql/mise_a_jour.php (ajoute ce qui manque, **n'efface rien**). Puis relancer `import_gtfs.php` si le message de commit le demande.
+
 ## 2. Lancement
 
 Ouvrir : **http://localhost/projet-mistral/frontend/**
@@ -83,9 +85,11 @@ Base : `http://localhost/projet-mistral/backend/api`
 | GET | `/horaires.php?arret=ID` | Prochains passages. Options : `ligne`, `sens`, `heure=HH:MM`, `date=AAAA-MM-JJ`, `limite` | 200, 400, 404 |
 | GET | `/proches.php?lat=43.12&lon=5.93` | Arrêts les plus proches d'une position (distance en mètres + lignes). Option : `limite` (1–30, défaut 10) | 200, 400 |
 | POST | `/auth/inscription.php` | Corps : `pseudo`, `mot_de_passe` | 201, 400 |
-| POST | `/auth/connexion.php` | Corps : `pseudo`, `mot_de_passe` → ouvre la session | 200, 400, 401 |
+| POST | `/auth/connexion.php` | Corps : `pseudo`, `mot_de_passe` → ouvre la session. Bloqué après 5 échecs en 15 min | 200, 400, 401, 429 |
 | POST | `/auth/deconnexion.php` | Détruit la session | 200 |
 | GET | `/auth/moi.php` | État de connexion | 200 |
+| POST | `/auth/mot_de_passe.php` | 🔒 Change le mot de passe. Corps : `ancien`, `nouveau` | 200, 400, 401 |
+| POST | `/auth/supprimer.php` | 🔒 Supprime le compte (et ses favoris). Corps : `mot_de_passe` | 200, 400, 401 |
 | GET | `/favoris.php` | 🔒 Liste des favoris | 200, 401 |
 | POST | `/favoris.php` | 🔒 Ajoute un favori. Corps : `arret_id` | 201, 400, 401, 404 |
 | DELETE | `/favoris.php?arret=ID` | 🔒 Supprime un favori | 200, 400, 401, 404 |
@@ -115,6 +119,8 @@ GET /favoris.php   (sans être connecté)
 - Requêtes **préparées** PDO partout, aucune concaténation de `$_GET` / `$_POST` dans le SQL.
 - Tous les paramètres sont **validés** (format, longueur) avant usage.
 - Mots de passe : `password_hash()` à l'inscription, `password_verify()` à la connexion, jamais renvoyés.
+- Protection contre la force brute : 5 échecs en 15 minutes pour un pseudo → connexion bloquée (`429`), vérifiée **avant** le mot de passe.
+- Changer le mot de passe ou supprimer le compte exige de **retaper le mot de passe**.
 - Endpoint protégé : la session est vérifiée **avant** toute requête SQL (`exiger_connexion()`).
 - Les erreurs techniques ne sont jamais envoyées au client.
 - Frontend : toutes les données affichées passent par `esc()` (protection XSS).

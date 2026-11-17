@@ -9,6 +9,7 @@ CREATE DATABASE IF NOT EXISTS mistral
 USE mistral;
 
 -- On supprime dans l'ordre inverse des dépendances (clés étrangères)
+DROP TABLE IF EXISTS tentatives_connexion;
 DROP TABLE IF EXISTS favoris;
 DROP TABLE IF EXISTS utilisateurs;
 DROP TABLE IF EXISTS traces;
@@ -121,4 +122,14 @@ CREATE TABLE favoris (
   PRIMARY KEY (utilisateur_id, arret_id),
   FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE,
   FOREIGN KEY (arret_id)       REFERENCES arrets(id)       ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Tentatives de connexion RATÉES (protection contre les essais de mots de passe en série)
+-- Après 5 échecs en 15 minutes pour un même pseudo, la connexion est bloquée (code 429).
+CREATE TABLE tentatives_connexion (
+  id        INT AUTO_INCREMENT PRIMARY KEY,
+  pseudo    VARCHAR(30) NOT NULL,
+  ip        VARCHAR(45) NOT NULL,
+  essaye_le DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tentatives_pseudo_date (pseudo, essaye_le)
 ) ENGINE=InnoDB;
