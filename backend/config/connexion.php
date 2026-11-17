@@ -2,13 +2,22 @@
 /**
  * Connexion à la base de données MySQL avec PDO.
  *
- * ➜ À adapter selon votre installation (XAMPP : utilisateur "root", mot de passe vide).
+ * Réglages par défaut = XAMPP (utilisateur "root", mot de passe vide).
+ * Sur une autre machine (ex. MAMP sur Mac), NE PAS modifier ce fichier :
+ * copier connexion.local.exemple.php en connexion.local.php et y mettre ses réglages.
+ * connexion.local.php n'est jamais envoyé sur GitHub (.gitignore).
  */
 
-define('BD_HOTE', 'localhost');
-define('BD_NOM', 'mistral');
-define('BD_UTILISATEUR', 'root');
-define('BD_MOT_DE_PASSE', '');
+// 1. Réglages propres à cette machine, s'ils existent
+if (file_exists(__DIR__ . '/connexion.local.php')) {
+    require __DIR__ . '/connexion.local.php';
+}
+
+// 2. Valeurs par défaut pour tout ce qui n'a pas été défini juste avant
+defined('BD_HOTE')         || define('BD_HOTE', 'localhost');
+defined('BD_NOM')          || define('BD_NOM', 'mistral');
+defined('BD_UTILISATEUR')  || define('BD_UTILISATEUR', 'root');
+defined('BD_MOT_DE_PASSE') || define('BD_MOT_DE_PASSE', '');
 
 /**
  * Renvoie l'objet PDO (créé une seule fois, puis réutilisé).

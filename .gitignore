@@ -1,3 +1,4 @@
 backend/sql/gtfs/
 *.zip
 .DS_Store
+backend/config/connexion.local.php

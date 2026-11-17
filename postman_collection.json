@@ -525,6 +525,97 @@
           }
         }
       ]
+    },
+    {
+      "name": "Arrêts proches",
+      "item": [
+        {
+          "name": "Arrêts proches (centre de Toulon)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/proches.php?lat=43.1242&lon=5.9280&limite=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proches.php"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "43.1242"
+                },
+                {
+                  "key": "lon",
+                  "value": "5.9280"
+                },
+                {
+                  "key": "limite",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 400 — position invalide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/proches.php?lat=abc&lon=5.93",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proches.php"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "abc"
+                },
+                {
+                  "key": "lon",
+                  "value": "5.93"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 400 — limite trop grande",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/proches.php?lat=43.1242&lon=5.9280&limite=99",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "proches.php"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "43.1242"
+                },
+                {
+                  "key": "lon",
+                  "value": "5.9280"
+                },
+                {
+                  "key": "limite",
+                  "value": "99"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [

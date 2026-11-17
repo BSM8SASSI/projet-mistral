@@ -14,7 +14,7 @@ Données : Réseau Mistral / Métropole TPM, [transport.data.gouv.fr](https://tr
 1. Installer **XAMPP** et démarrer **Apache** et **MySQL**.
 2. Copier le dossier `projet-mistral/` dans `C:\xampp\htdocs\` (Windows) ou `/Applications/XAMPP/htdocs/` (Mac).
 3. **Créer la base** : ouvrir http://localhost/phpmyadmin → onglet *Importer* → choisir `backend/sql/import.sql` → *Exécuter*.
-4. **Configurer la connexion** si besoin dans `backend/config/connexion.php` (par défaut : utilisateur `root`, mot de passe vide).
+4. **Configurer la connexion** : rien à faire avec XAMPP (utilisateur `root`, mot de passe vide). Sur une autre installation (MAMP…), **ne pas modifier** `connexion.php` : copier `backend/config/connexion.local.exemple.php` en `connexion.local.php` et y mettre ses réglages (ce fichier n'est pas envoyé sur GitHub).
 5. **Importer les données GTFS** :
    - télécharger le GTFS : `https://s3.eu-west-1.amazonaws.com/files.orchestra.ratpdev.com/networks/rd-toulon/exports/gtfs-complet.zip`
    - le dézipper dans `backend/sql/gtfs/` (on doit avoir `backend/sql/gtfs/routes.txt`, `stops.txt`…)
@@ -81,6 +81,7 @@ Base : `http://localhost/projet-mistral/backend/api`
 | GET | `/arrets.php?recherche=gare` | Recherche d'arrêts par nom (insensible casse/accents) | 200, 400 |
 | GET | `/arrets.php?id=ID` | Fiche d'un arrêt + lignes qui le desservent | 200, 400, 404 |
 | GET | `/horaires.php?arret=ID` | Prochains passages. Options : `ligne`, `sens`, `heure=HH:MM`, `date=AAAA-MM-JJ`, `limite` | 200, 400, 404 |
+| GET | `/proches.php?lat=43.12&lon=5.93` | Arrêts les plus proches d'une position (distance en mètres + lignes). Option : `limite` (1–30, défaut 10) | 200, 400 |
 | POST | `/auth/inscription.php` | Corps : `pseudo`, `mot_de_passe` | 201, 400 |
 | POST | `/auth/connexion.php` | Corps : `pseudo`, `mot_de_passe` → ouvre la session | 200, 400, 401 |
 | POST | `/auth/deconnexion.php` | Détruit la session | 200 |
