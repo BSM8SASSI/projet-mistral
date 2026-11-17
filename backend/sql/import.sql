@@ -11,6 +11,7 @@ USE mistral;
 -- On supprime dans l'ordre inverse des dépendances (clés étrangères)
 DROP TABLE IF EXISTS favoris;
 DROP TABLE IF EXISTS utilisateurs;
+DROP TABLE IF EXISTS traces;
 DROP TABLE IF EXISTS ligne_arret;
 DROP TABLE IF EXISTS horaires;
 DROP TABLE IF EXISTS courses;
@@ -90,6 +91,18 @@ CREATE TABLE ligne_arret (
   FOREIGN KEY (ligne_id) REFERENCES lignes(id) ON DELETE CASCADE,
   FOREIGN KEY (arret_id) REFERENCES arrets(id) ON DELETE CASCADE,
   INDEX idx_ligne_arret_arret (arret_id)
+) ENGINE=InnoDB;
+
+-- Tracé réel de chaque ligne dans les rues (GTFS : shapes.txt), par sens
+-- Une ligne = un point GPS du parcours, dans l'ordre (calculé à l'import)
+CREATE TABLE traces (
+  ligne_id VARCHAR(50) NOT NULL,
+  sens     TINYINT     NOT NULL,
+  ordre    INT         NOT NULL,
+  lat      DECIMAL(9,6) NOT NULL,
+  lon      DECIMAL(9,6) NOT NULL,
+  PRIMARY KEY (ligne_id, sens, ordre),
+  FOREIGN KEY (ligne_id) REFERENCES lignes(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Comptes utilisateurs

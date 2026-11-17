@@ -203,7 +203,7 @@ async function pageLigne(id, sens = '0') {
             </ol>`}
       </div>`;
 
-    dessinerCarte('carte-ligne', ligne.arrets, ligne.couleur);
+    dessinerCarte('carte-ligne', ligne.arrets, ligne.couleur, ligne.trace);
   } catch (err) {
     afficherErreur(err);
   }
@@ -217,8 +217,9 @@ let carte = null;
  * Dessine une carte dans l'élément #idElement :
  *   arrets  = [{ id, nom, lat, lon }, ...]
  *   couleur = couleur de la ligne (trait qui relie les arrêts), ou null pour un seul arrêt
+ *   trace   = (facultatif) points [lat, lon] du parcours réel dans les rues, envoyés par lignes.php
  */
-function dessinerCarte(idElement, arrets, couleur) {
+function dessinerCarte(idElement, arrets, couleur, trace = null) {
   if (carte) { carte.remove(); carte = null; }
   const points = arrets.filter(a => a.lat && a.lon);
   if (points.length === 0 || typeof L === 'undefined') return; // pas de coordonnées ou Leaflet non chargé
@@ -231,9 +232,10 @@ function dessinerCarte(idElement, arrets, couleur) {
 
   const coords = points.map(a => [Number(a.lat), Number(a.lon)]);
 
-  // Le tracé de la ligne : un trait qui relie les arrêts dans l'ordre
-  if (couleur && coords.length > 1) {
-    L.polyline(coords, { color: couleur, weight: 5, opacity: 0.8 }).addTo(carte);
+  // Le tracé de la ligne : le parcours réel s'il existe, sinon un trait qui relie les arrêts
+  const parcours = trace && trace.length > 1 ? trace : coords;
+  if (couleur && parcours.length > 1) {
+    L.polyline(parcours, { color: couleur, weight: 5, opacity: 0.8 }).addTo(carte);
   }
 
   // Un rond par arrêt ; clic → bulle avec un lien vers la fiche de l'arrêt

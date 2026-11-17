@@ -81,8 +81,17 @@ foreach (['routes.txt', 'trips.txt', 'stop_times.txt', 'stops.txt'] as $fichier)
 }
 
 $pdo = getPDO();
+
+// Table des tracés : créée ici si la base a été installée avant son ajout (pas besoin de tout réinstaller)
+$pdo->exec('CREATE TABLE IF NOT EXISTS traces (
+  ligne_id VARCHAR(50) NOT NULL, sens TINYINT NOT NULL, ordre INT NOT NULL,
+  lat DECIMAL(9,6) NOT NULL, lon DECIMAL(9,6) NOT NULL,
+  PRIMARY KEY (ligne_id, sens, ordre),
+  FOREIGN KEY (ligne_id) REFERENCES lignes(id) ON DELETE CASCADE
+) ENGINE=InnoDB');
+
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-foreach (['ligne_arret', 'horaires', 'courses', 'calendrier_dates', 'calendrier', 'arrets', 'lignes'] as $table) {
+foreach (['traces', 'ligne_arret', 'horaires', 'courses', 'calendrier_dates', 'calendrier', 'arrets', 'lignes'] as $table) {
     $pdo->exec("TRUNCATE TABLE $table");
 }
 $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
@@ -126,7 +135,9 @@ $servicesUtiles = [];
 foreach (lire_csv("$DOSSIER_GTFS/trips.txt") as $t) {
     if (isset($lignesGardees[$t['route_id']])) {
         $sens = ($t['direction_id'] ?? '0') === '1' ? 1 : 0;
-        $coursesGardees[$t['trip_id']] = [$t['route_id'], $sens, $t['service_id'], trim($t['trip_headsign'] ?? '')];
+        $coursesGardees[$t['trip_id']] = [
+            $t['route_id'], $sens, $t['service_id'], trim($t['trip_headsign'] ?? ''), trim($t['shape_id'] ?? ''),
+        ];
         $servicesUtiles[$t['service_id']] = true;
     }
 }
@@ -178,7 +189,7 @@ afficher('Calendrier importé.');
 
 // ---------- 6. Insertion des courses ----------
 $ins = $pdo->prepare('INSERT INTO courses (id, ligne_id, service_id, direction, sens) VALUES (?, ?, ?, ?, ?)');
-foreach ($coursesGardees as $tripId => [$routeId, $sens, $serviceId, $direction]) {
+foreach ($coursesGardees as $tripId => [$routeId, $sens, $serviceId, $direction, $shapeId]) {
     $ins->execute([$tripId, $routeId, $serviceId, $direction, $sens]);
 }
 
@@ -231,6 +242,40 @@ foreach ($parcours as $cle => $arrets) {
     }
 }
 afficher('Tracés des lignes (ligne_arret) calculés.');
+
+// ---------- 8. Tracé réel dans les rues (shapes.txt, facultatif) ----------
+// On prend la forme (shape_id) de la course "type" de chaque ligne + sens.
+$formesUtiles = []; // shape_id => "route_id|sens"
+foreach ($courseType as $cle => $tripId) {
+    $shapeId = $coursesGardees[$tripId][4];
+    if ($shapeId !== '' && !isset($formesUtiles[$shapeId])) {
+        $formesUtiles[$shapeId] = $cle;
+    }
+}
+
+if ($formesUtiles && is_file("$DOSSIER_GTFS/shapes.txt")) {
+    $points = []; // shape_id => [sequence => [lat, lon]]
+    foreach (lire_csv("$DOSSIER_GTFS/shapes.txt") as $p) {
+        if (isset($formesUtiles[$p['shape_id']])) {
+            $points[$p['shape_id']][(int) $p['shape_pt_sequence']] = [$p['shape_pt_lat'], $p['shape_pt_lon']];
+        }
+    }
+
+    $ins = $pdo->prepare('INSERT INTO traces (ligne_id, sens, ordre, lat, lon) VALUES (?, ?, ?, ?, ?)');
+    $n = 0;
+    foreach ($points as $shapeId => $liste) {
+        [$routeId, $sens] = explode('|', $formesUtiles[$shapeId]);
+        ksort($liste); // remettre les points dans l'ordre du parcours
+        $ordre = 1;
+        foreach ($liste as [$lat, $lon]) {
+            $ins->execute([$routeId, (int) $sens, $ordre++, $lat, $lon]);
+            $n++;
+        }
+    }
+    afficher("$n points de tracé importés (shapes.txt).");
+} else {
+    afficher('Pas de shapes.txt : la carte reliera les arrêts en ligne droite.');
+}
 
 $pdo->commit();
 afficher('✔ Import terminé.');

@@ -3,6 +3,7 @@
  * GET /api/lignes.php            → liste de toutes les lignes importées
  * GET /api/lignes.php?id=X       → détail d'une ligne + liste ordonnée de ses arrêts
  * GET /api/lignes.php?id=X&sens=1 → idem, dans l'autre sens
+ *   (la réponse contient aussi "trace" : les points GPS du parcours réel, pour la carte)
  *
  * ⭐ C'est le fichier MODÈLE : tous les autres endpoints suivent la même structure :
  *   1. inclure _commun.php      2. vérifier la méthode
@@ -64,5 +65,15 @@ $requete = $pdo->prepare(
 $requete->execute([$id, (int) $sens]);
 $ligne['sens'] = (int) $sens;
 $ligne['direction'] = $requete->fetchColumn() ?: null;
+
+// Tracé réel dans les rues : liste de points [lat, lon] dans l'ordre (vide si non importé)
+$requete = $pdo->prepare(
+    'SELECT lat, lon FROM traces WHERE ligne_id = ? AND sens = ? ORDER BY ordre'
+);
+$requete->execute([$id, (int) $sens]);
+$ligne['trace'] = array_map(
+    fn($p) => [(float) $p['lat'], (float) $p['lon']],
+    $requete->fetchAll()
+);
 
 repondre(200, $ligne);
