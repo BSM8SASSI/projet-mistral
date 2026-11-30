@@ -27,19 +27,36 @@ try {
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     ]);
 
-    $sql = file_get_contents(__DIR__ . '/import.sql');
+    // 1. La base : en local on la crée ; chez un hébergeur (AlwaysData…) elle est créée
+    //    dans son panneau et on n'a pas le droit de le faire ici → on continue sans erreur.
+    $nomBase = '`' . str_replace('`', '', BD_NOM) . '`';
+    try {
+        $pdo->exec("CREATE DATABASE IF NOT EXISTS $nomBase CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    } catch (PDOException $e) {
+        // base déjà créée par l'hébergeur
+    }
+    $pdo->exec("USE $nomBase");
+    try {
+        // collation insensible à la casse ET aux accents (recherche « gare » = « Gare »)
+        $pdo->exec("ALTER DATABASE $nomBase CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    } catch (PDOException $e) {
+    }
 
-    // On enlève les commentaires "-- ..." puis on exécute chaque instruction une par une
+    // 2. Les tables : on exécute import.sql instruction par instruction,
+    //    sans ses lignes CREATE DATABASE / USE (gérées juste au-dessus avec BD_NOM)
+    $sql = file_get_contents(__DIR__ . '/import.sql');
     $sql = preg_replace('/^\s*--.*$/m', '', $sql);
     $n = 0;
     foreach (explode(';', $sql) as $instruction) {
-        if (trim($instruction) !== '') {
-            $pdo->exec($instruction);
-            $n++;
+        $instruction = trim($instruction);
+        if ($instruction === '' || preg_match('/^(CREATE\s+DATABASE|USE)\b/i', $instruction)) {
+            continue;
         }
+        $pdo->exec($instruction);
+        $n++;
     }
 
-    $tables = $pdo->query('SHOW TABLES FROM ' . BD_NOM)->fetchAll(PDO::FETCH_COLUMN);
+    $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
     echo "✔ Base '" . BD_NOM . "' créée ($n instructions exécutées).\n";
     echo 'Tables : ' . implode(', ', $tables) . "\n\n";
     echo "Étape suivante : dézipper le GTFS dans backend/sql/gtfs/ puis ouvrir import_gtfs.php\n";
