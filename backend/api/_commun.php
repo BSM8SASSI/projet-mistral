@@ -92,3 +92,25 @@ function exiger_connexion(): int
     }
     return (int) $_SESSION['utilisateur_id'];
 }
+
+/** Protection de la connexion : nombre d'échecs autorisés pendant FENETRE_MINUTES (connexion.php, admin/blocages.php). */
+const MAX_ESSAIS = 5;
+const FENETRE_MINUTES = 15;
+
+/**
+ * À appeler EN PREMIER dans un endpoint réservé aux administrateurs.
+ * Pas connecté → 401. Connecté mais pas admin → 403.
+ * Le rôle est relu dans la base (pas seulement dans la session) :
+ * si on retire le rôle admin à quelqu'un, c'est immédiat.
+ * Renvoie l'identifiant de l'admin.
+ */
+function exiger_admin(): int
+{
+    $id = exiger_connexion();
+    $requete = getPDO()->prepare('SELECT role FROM utilisateurs WHERE id = ?');
+    $requete->execute([$id]);
+    if ($requete->fetchColumn() !== 'admin') {
+        erreur(403, 'Accès réservé aux administrateurs.');
+    }
+    return $id;
+}

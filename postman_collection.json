@@ -699,6 +699,125 @@
           }
         }
       ]
+    },
+    {
+      "name": "Admin (compte admin connecté)",
+      "item": [
+        {
+          "name": "Liste des comptes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/utilisateurs.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "utilisateurs.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Supprimer un compte",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/utilisateurs.php?id=2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "utilisateurs.php"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pseudos bloqués",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/blocages.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "blocages.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Débloquer un pseudo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/blocages.php?pseudo=alex",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "blocages.php"
+              ],
+              "query": [
+                {
+                  "key": "pseudo",
+                  "value": "alex"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Statistiques",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/stats.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "stats.php"
+              ]
+            }
+          }
+        },
+        {
+          "name": "ERREUR 403 — à lancer connecté avec un compte NON admin",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/stats.php",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "stats.php"
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [

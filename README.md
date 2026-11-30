@@ -27,6 +27,11 @@ Données : Réseau Mistral / Métropole TPM, [transport.data.gouv.fr](https://tr
 > 2. http://localhost/projet-mistral/backend/sql/telecharger_gtfs.php → télécharge le GTFS (si PHP ne peut pas dézipper : double-cliquer le zip dans `backend/sql/gtfs/` et extraire ici)
 > 3. http://localhost/projet-mistral/backend/sql/import_gtfs.php → remplit la base
 
+> 👑 **Créer le compte admin** : créer un compte normal sur le site, puis :
+> - en local : http://localhost/projet-mistral/backend/sql/promouvoir_admin.php?pseudo=MONPSEUDO
+> - sur le serveur (SSH) : `php backend/sql/promouvoir_admin.php MONPSEUDO`
+> Se déconnecter puis se reconnecter.
+
 > 🔄 **Après un `git pull`** qui ajoute des tables : ouvrir http://localhost/projet-mistral/backend/sql/mise_a_jour.php (ajoute ce qui manque, **n'efface rien**). Puis relancer `import_gtfs.php` si le message de commit le demande.
 
 ## 2. Lancement
@@ -93,6 +98,11 @@ Base : `http://localhost/projet-mistral/backend/api`
 | GET | `/favoris.php` | 🔒 Liste des favoris | 200, 401 |
 | POST | `/favoris.php` | 🔒 Ajoute un favori. Corps : `arret_id` | 201, 400, 401, 404 |
 | DELETE | `/favoris.php?arret=ID` | 🔒 Supprime un favori | 200, 400, 401, 404 |
+| GET | `/admin/utilisateurs.php` | 👑 Liste des comptes (pseudo, rôle, date, nb de favoris) | 200, 401, 403 |
+| DELETE | `/admin/utilisateurs.php?id=N` | 👑 Supprime un compte (pas soi-même, pas un autre admin) | 200, 400, 401, 403, 404 |
+| GET | `/admin/blocages.php` | 👑 Pseudos bloqués (5 échecs en 15 min) | 200, 401, 403 |
+| DELETE | `/admin/blocages.php?pseudo=X` | 👑 Débloque un pseudo | 200, 400, 401, 403, 404 |
+| GET | `/admin/stats.php` | 👑 Statistiques (comptes, favoris, top arrêts, échecs 24 h, données bus) | 200, 401, 403 |
 
 Toute erreur renvoie `{ "erreur": "message" }` avec le code HTTP adapté. Une erreur serveur renvoie `500` avec un message générique (le détail reste dans les logs PHP).
 
@@ -121,6 +131,8 @@ GET /favoris.php   (sans être connecté)
 - Mots de passe : `password_hash()` à l'inscription, `password_verify()` à la connexion, jamais renvoyés.
 - Protection contre la force brute : 5 échecs en 15 minutes pour un pseudo → connexion bloquée (`429`), vérifiée **avant** le mot de passe.
 - Changer le mot de passe ou supprimer le compte exige de **retaper le mot de passe**.
+- Rôles : chaque compte est `utilisateur` ou `admin`. Les endpoints 👑 appellent `exiger_admin()` en premier (401 si pas connecté, **403** si pas admin) ; le rôle est relu dans la base à chaque appel.
+- Personne ne peut se nommer admin depuis le site : seulement avec `backend/sql/promouvoir_admin.php` (terminal ou localhost).
 - Endpoint protégé : la session est vérifiée **avant** toute requête SQL (`exiger_connexion()`).
 - Les erreurs techniques ne sont jamais envoyées au client.
 - Frontend : toutes les données affichées passent par `esc()` (protection XSS).

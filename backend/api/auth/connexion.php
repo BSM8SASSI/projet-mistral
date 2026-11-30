@@ -2,7 +2,7 @@
 /**
  * POST /api/auth/connexion.php
  * Corps : pseudo, mot_de_passe
- * → 200 { "connecte": true, "pseudo": "Alex" }
+ * → 200 { "connecte": true, "pseudo": "Alex", "role": "utilisateur" }  (ou "admin")
  * → 401 si identifiants invalides
  * → 429 si trop d'essais ratés (5 en 15 minutes pour ce pseudo) : protection contre
  *       un pirate qui essaie des milliers de mots de passe ("attaque par force brute")
@@ -11,8 +11,7 @@
 require_once __DIR__ . '/../_commun.php';
 exiger_methode('POST');
 
-const MAX_ESSAIS = 5;        // nombre d'échecs autorisés...
-const FENETRE_MINUTES = 15;  // ...pendant cette durée
+// MAX_ESSAIS (5) et FENETRE_MINUTES (15) sont définis dans _commun.php
 
 $corps = lire_corps();
 $pseudo = texte($corps, 'pseudo');
@@ -36,7 +35,7 @@ if ((int) $requete->fetchColumn() >= MAX_ESSAIS) {
 }
 
 // ---------- 2. Vérification du pseudo et du mot de passe ----------
-$requete = $pdo->prepare('SELECT id, pseudo, mot_de_passe FROM utilisateurs WHERE pseudo = ?');
+$requete = $pdo->prepare('SELECT id, pseudo, mot_de_passe, role FROM utilisateurs WHERE pseudo = ?');
 $requete->execute([$pseudo]);
 $utilisateur = $requete->fetch();
 
@@ -59,6 +58,7 @@ demarrer_session();
 session_regenerate_id(true); // nouvel identifiant de session à la connexion (sécurité)
 $_SESSION['utilisateur_id'] = (int) $utilisateur['id'];
 $_SESSION['pseudo'] = $utilisateur['pseudo'];
+$_SESSION['role'] = $utilisateur['role'];
 
 // ⚠ On ne renvoie JAMAIS le mot de passe (même haché).
-repondre(200, ['connecte' => true, 'pseudo' => $utilisateur['pseudo']]);
+repondre(200, ['connecte' => true, 'pseudo' => $utilisateur['pseudo'], 'role' => $utilisateur['role']]);

@@ -111,6 +111,7 @@ CREATE TABLE utilisateurs (
   id           INT AUTO_INCREMENT PRIMARY KEY,
   pseudo       VARCHAR(30)  NOT NULL UNIQUE,
   mot_de_passe VARCHAR(255) NOT NULL,     -- HACHÉ avec password_hash(), jamais en clair
+  role         VARCHAR(20)  NOT NULL DEFAULT 'utilisateur',  -- 'utilisateur' ou 'admin'
   cree_le      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

@@ -46,6 +46,14 @@ try {
         $pdo->exec($sql);
         echo "✔ $nom\n";
     }
+
+    // Colonne "role" des comptes (admin / utilisateur).
+    // On vérifie d'abord si elle existe : "ADD COLUMN IF NOT EXISTS" ne marche pas sur MySQL (MAMP).
+    $existe = $pdo->query("SHOW COLUMNS FROM utilisateurs LIKE 'role'")->fetch();
+    if (!$existe) {
+        $pdo->exec("ALTER TABLE utilisateurs ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'utilisateur' AFTER mot_de_passe");
+    }
+    echo "✔ utilisateurs.role (comptes admin / utilisateur)\n";
     echo "\nBase à jour. Rien n'a été effacé.\n";
 } catch (PDOException $e) {
     http_response_code(500);
