@@ -3,7 +3,7 @@
  * Endpoint PROTÉGÉ : réservé aux utilisateurs connectés.
  *
  * GET    /api/favoris.php           → liste des arrêts favoris de l'utilisateur
- * POST   /api/favoris.php           → ajoute un favori   (corps : arret_id)
+ * POST   /api/favoris.php           → ajoute un favori   (corps : arret, ou arret_id)
  * DELETE /api/favoris.php?arret=X   → supprime un favori
  */
 
@@ -30,9 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
 // ---------- POST : ajouter ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $arretId = texte(lire_corps(), 'arret_id');
+    $corps = lire_corps();
+    // Le frontend envoie "arret" ; on accepte aussi "arret_id" (ancien nom)
+    $arretId = texte($corps, 'arret') ?? texte($corps, 'arret_id');
     if ($arretId === null || $arretId === '' || strlen($arretId) > 50) {
-        erreur(400, 'Paramètre arret_id requis.');
+        erreur(400, 'Paramètre arret requis.');
     }
 
     $requete = $pdo->prepare('SELECT 1 FROM arrets WHERE id = ?');

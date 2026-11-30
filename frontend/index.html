@@ -2,37 +2,123 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portail Réseau Mistral</title>
-  <!-- Leaflet : bibliothèque de carte (fond OpenStreetMap) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portail Réseau Mistral – Lignes, arrêts et horaires</title>
+  <meta name="description" content="Consultez les lignes, arrêts et horaires théoriques du réseau de bus Mistral (Toulon Provence Méditerranée).">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <link href="css/style.css?v=4" rel="stylesheet">
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
 
-  <!-- ===== En-tête : change selon l'état de connexion ===== -->
-  <header class="entete">
-    <a href="#/" class="logo">🚌 Mistral</a>
-    <nav class="menu">
-      <a href="#/">Accueil</a>
-      <a href="#/lignes">Lignes</a>
-      <a href="#/favoris" id="lien-favoris" hidden>★ Favoris</a>
-      <span id="pseudo-affiche" class="pseudo" hidden></span>
-      <a href="#/connexion" id="lien-connexion">Se connecter</a>
-      <button id="bouton-deconnexion" class="bouton-lien" hidden>Déconnexion</button>
-    </nav>
-  </header>
+  <!-- ===== Barre de navigation ===== -->
+  <nav class="navbar navbar-expand-md navbar-mistral sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#/">
+        <span class="brand-mark" aria-hidden="true"><i class="bi bi-bus-front-fill"></i></span>
+        <span>Portail <strong>Mistral</strong></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain"
+              aria-controls="navMain" aria-expanded="false" aria-label="Ouvrir le menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
 
-  <!-- ===== Contenu : rempli par js/app.js selon la page demandée ===== -->
-  <main id="contenu" class="contenu">
-    <p class="chargement">Chargement…</p>
-  </main>
+      <div class="collapse navbar-collapse" id="navMain">
+        <ul class="navbar-nav me-auto mb-2 mb-md-0">
+          <li class="nav-item"><a class="nav-link" href="#/" data-route="accueil"><i class="bi bi-search me-1"></i>Arrêts</a></li>
+          <li class="nav-item"><a class="nav-link" href="#/lignes" data-route="lignes"><i class="bi bi-signpost-split me-1"></i>Lignes</a></li>
+          <!-- Visible uniquement une fois connecté -->
+          <li class="nav-item d-none" id="navFavoris"><a class="nav-link" href="#/favoris" data-route="favoris"><i class="bi bi-star me-1"></i>Mes favoris</a></li>
+        </ul>
 
-  <footer class="pied">
-    Données : Réseau Mistral / Métropole TPM — transport.data.gouv.fr (licence ODbL).
+        <!-- Zone compte : alternée par app.js selon l'état de connexion -->
+        <div id="navCompte" class="d-flex align-items-center"></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== Contenu injecté par app.js ===== -->
+  <main id="app" class="flex-grow-1" tabindex="-1" aria-live="polite"></main>
+
+  <!-- ===== Pied de page (mention de la source : licence ODbL) ===== -->
+  <footer class="site-footer py-4 mt-5">
+    <div class="container small d-flex flex-column flex-md-row justify-content-between gap-2">
+      <span>Projet pédagogique – horaires <strong>théoriques</strong>, à titre indicatif.</span>
+      <span>Données : Réseau Mistral / TPM, <a href="https://transport.data.gouv.fr" target="_blank" rel="noopener">transport.data.gouv.fr</a> (licence ODbL)</span>
+    </div>
   </footer>
 
+  <!-- ===== Modale connexion / inscription ===== -->
+  <div class="modal fade" id="modalAuth" tabindex="-1" aria-labelledby="modalAuthTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header border-0 pb-0">
+          <h2 class="modal-title fs-5" id="modalAuthTitre">Mon compte</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="nav nav-pills nav-fill mb-3" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tabConnexion" data-bs-toggle="pill" data-bs-target="#paneConnexion" type="button" role="tab">Connexion</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tabInscription" data-bs-toggle="pill" data-bs-target="#paneInscription" type="button" role="tab">Créer un compte</button>
+            </li>
+          </ul>
+
+          <div id="authErreur" class="alert alert-danger d-none py-2" role="alert"></div>
+
+          <div class="tab-content">
+            <!-- Connexion -->
+            <form class="tab-pane fade show active needs-validation" id="paneConnexion" novalidate>
+              <div class="mb-3">
+                <label for="connPseudo" class="form-label">Pseudo</label>
+                <input type="text" class="form-control" id="connPseudo" name="pseudo" autocomplete="username" required>
+                <div class="invalid-feedback">Saisis ton pseudo.</div>
+              </div>
+              <div class="mb-3">
+                <label for="connMdp" class="form-label">Mot de passe</label>
+                <input type="password" class="form-control" id="connMdp" name="mot_de_passe" autocomplete="current-password" required>
+                <div class="invalid-feedback">Saisis ton mot de passe.</div>
+              </div>
+              <button type="submit" class="btn btn-mistral w-100">Se connecter</button>
+            </form>
+
+            <!-- Inscription -->
+            <form class="tab-pane fade needs-validation" id="paneInscription" novalidate>
+              <div class="mb-3">
+                <label for="insPseudo" class="form-label">Pseudo</label>
+                <input type="text" class="form-control" id="insPseudo" name="pseudo" autocomplete="username"
+                       required minlength="3" maxlength="30" pattern="[A-Za-z0-9_\-\.]+">
+                <div class="invalid-feedback">3 à 30 caractères : lettres, chiffres, _ - .</div>
+              </div>
+              <div class="mb-3">
+                <label for="insMdp" class="form-label">Mot de passe</label>
+                <input type="password" class="form-control" id="insMdp" name="mot_de_passe" autocomplete="new-password" required minlength="8">
+                <div class="invalid-feedback">8 caractères minimum.</div>
+              </div>
+              <div class="mb-3">
+                <label for="insMdp2" class="form-label">Confirmer le mot de passe</label>
+                <input type="password" class="form-control" id="insMdp2" autocomplete="new-password" required>
+                <div class="invalid-feedback">Les deux mots de passe doivent être identiques.</div>
+              </div>
+              <button type="submit" class="btn btn-mistral w-100">Créer mon compte</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Notifications (toasts) ===== -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Données fictives : permet de travailler sans le backend (voir CONFIG.USE_MOCK dans app.js) -->
+  <script src="js/mock-data.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
