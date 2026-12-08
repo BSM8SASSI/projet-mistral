@@ -48,14 +48,16 @@ function badgeLigne(ligne, taille = "") {
 /* ---------- État de l'application ---------- */
 const state = {
   user: null,                 // pseudo si connecté
+  role: null,                 // "admin" ou "utilisateur" (renvoyé par l'API)
   lignes: [],                 // cache de la liste des lignes (pour colorer les pastilles)
   favoris: new Set(),         // ids d'arrêts favoris (si connecté)
 };
 const ligneParNumero = num => state.lignes.find(l => String(l.numero) === String(num));
 
 try { state.user = localStorage.getItem("mistral_pseudo"); } catch { /* stockage indisponible */ }
-function memoriserUser(pseudo) {
+function memoriserUser(pseudo, role = null) {
   state.user = pseudo;
+  state.role = pseudo ? role : null;   // le rôle vient toujours du serveur (jamais du stockage local)
   try { pseudo ? localStorage.setItem("mistral_pseudo", pseudo) : localStorage.removeItem("mistral_pseudo"); } catch { /* ignoré */ }
 }
 
@@ -144,6 +146,7 @@ function majNavigation() {
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li><a class="dropdown-item" href="#/favoris"><i class="bi bi-star me-2"></i>Mes favoris</a></li>
+          ${state.role === "admin" ? `<li><a class="dropdown-item" href="#/admin"><i class="bi bi-shield-lock me-2"></i>Administration</a></li>` : ""}
           <li><hr class="dropdown-divider"></li>
           <li><button class="dropdown-item" id="btnDeconnexion"><i class="bi bi-box-arrow-right me-2"></i>Se déconnecter</button></li>
         </ul>
@@ -197,7 +200,7 @@ $("#paneConnexion").addEventListener("submit", async e => {
   try {
     const r = await api("auth/connexion.php", { method: "POST",
       body: { pseudo: form.pseudo.value.trim(), mot_de_passe: form.mot_de_passe.value } });
-    memoriserUser(r.pseudo);
+    memoriserUser(r.pseudo, r.role);
     await chargerFavoris();
     form.reset(); form.classList.remove("was-validated");
     modalAuth.hide(); majNavigation(); router();
@@ -219,7 +222,7 @@ $("#paneInscription").addEventListener("submit", async e => {
     await api("auth/inscription.php", { method: "POST", body: { pseudo, mot_de_passe: mdp } });
     // Compte créé → connexion automatique
     const r = await api("auth/connexion.php", { method: "POST", body: { pseudo, mot_de_passe: mdp } });
-    memoriserUser(r.pseudo);
+    memoriserUser(r.pseudo, r.role);
     await chargerFavoris();
     form.reset(); form.classList.remove("was-validated");
     modalAuth.hide(); majNavigation(); router();
@@ -261,6 +264,7 @@ function majBoutonFavori(btn, arretId) {
 let jeton = 0;   // évite qu'une réponse lente écrase une page plus récente
 
 const routes = [
+  [/^#\/admin$/,              () => pageAdmin,    "admin"],
   [/^#?\/?$/,                 () => pageAccueil,  "accueil"],
   [/^#\/lignes$/,             () => pageLignes,   "lignes"],
   [/^#\/lignes\/([^/]+)(?:\/([01]))?$/, () => pageLigne, "lignes"],   // #/lignes/ID ou #/lignes/ID/1 (sens)
@@ -604,6 +608,108 @@ async function pageFavoris(perime) {
   }
 }
 
+
+/* ================= PAGE : administration (réservée aux admins) ================= */
+const fmtDate = d => { const x = new Date(String(d).replace(" ", "T")); return isNaN(x) ? esc(d) : x.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }); };
+
+async function pageAdmin(perime) {
+  app.innerHTML = `<div class="container py-4">${htmlChargement()}</div>`;
+  if (state.role !== "admin") {
+    app.innerHTML = `<div class="container py-4">${htmlEtat("bi-shield-lock", "Accès réservé aux administrateurs", state.user ? "Ton compte n'a pas le rôle admin." : "Connecte-toi avec un compte administrateur.")}</div>`;
+    if (!state.user) ouvrirAuth();
+    return;
+  }
+
+  // Les 3 appels partent en même temps
+  const [rS, rU, rB] = await Promise.allSettled([
+    api("admin/stats.php"), api("admin/utilisateurs.php"), api("admin/blocages.php"),
+  ]);
+  if (perime()) return;
+  const echec = [rS, rU, rB].find(r => r.status === "rejected");
+  if (echec) { app.innerHTML = `<div class="container py-4">${htmlErreur(echec.reason)}</div>`; return; }
+  const st = rS.value, comptes = rU.value, bloques = rB.value;
+
+  const tuile = (icone, chiffre, libelle) => `
+    <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
+      <div class="text-body-secondary small"><i class="bi ${icone} me-1"></i>${esc(libelle)}</div>
+      <div class="fs-2 fw-bold">${esc(chiffre)}</div></div></div></div>`;
+
+  app.innerHTML = `
+    <div class="container py-4">
+      <h1 class="h3 mb-4"><i class="bi bi-shield-lock me-2"></i>Administration</h1>
+
+      <div class="row g-3 mb-4">
+        ${tuile("bi-people", st.utilisateurs.total, "Comptes")}
+        ${tuile("bi-person-plus", st.utilisateurs.nouveaux_7j, "Nouveaux (7 jours)")}
+        ${tuile("bi-star", st.favoris.total, "Favoris")}
+        ${tuile("bi-exclamation-octagon", st.securite.echecs_connexion_24h, "Connexions ratées (24 h)")}
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card shadow-sm">
+            <div class="card-header bg-body fw-semibold">Comptes (${comptes.length})</div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Pseudo</th><th>Rôle</th><th>Créé le</th><th class="text-end">Favoris</th><th></th></tr></thead>
+                <tbody>
+                  ${comptes.map(c => `<tr>
+                    <td class="fw-semibold">${esc(c.pseudo)}</td>
+                    <td>${c.role === "admin" ? `<span class="badge text-bg-warning">admin</span>` : `<span class="badge text-bg-light">utilisateur</span>`}</td>
+                    <td class="small text-body-secondary">${fmtDate(c.cree_le)}</td>
+                    <td class="text-end">${esc(c.nb_favoris)}</td>
+                    <td class="text-end">${c.role === "admin" ? "" :
+                      `<button class="btn btn-sm btn-outline-danger" data-suppr="${esc(c.id)}" data-pseudo="${esc(c.pseudo)}" aria-label="Supprimer le compte ${esc(c.pseudo)}"><i class="bi bi-trash"></i></button>`}</td>
+                  </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4 d-flex flex-column gap-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-body fw-semibold">Comptes bloqués</div>
+            ${bloques.length ? `<ul class="list-group list-group-flush">${bloques.map(b => `
+              <li class="list-group-item d-flex align-items-center gap-2">
+                <div class="flex-grow-1"><div class="fw-semibold">${esc(b.pseudo)}</div>
+                  <div class="small text-body-secondary">${esc(b.echecs)} échecs · ${fmtDate(b.dernier_essai)}</div></div>
+                <button class="btn btn-sm btn-outline-success" data-debloquer="${esc(b.pseudo)}">Débloquer</button>
+              </li>`).join("")}</ul>`
+            : `<div class="card-body small text-body-secondary">Aucun compte bloqué.</div>`}
+          </div>
+
+          <div class="card shadow-sm">
+            <div class="card-header bg-body fw-semibold">Arrêts les plus en favoris</div>
+            ${st.favoris.top_arrets.length ? `<ol class="list-group list-group-flush list-group-numbered">${st.favoris.top_arrets.map(a => `
+              <li class="list-group-item d-flex justify-content-between"><a href="#/arrets/${enc(a.id)}">${esc(a.nom)}</a>
+                <span class="badge text-bg-secondary">${esc(a.favoris)}</span></li>`).join("")}</ol>`
+            : `<div class="card-body small text-body-secondary">Aucun favori pour l'instant.</div>`}
+          </div>
+
+          <div class="small text-body-secondary">Données bus : ${esc(st.donnees_bus.lignes)} lignes · ${esc(st.donnees_bus.arrets)} arrêts · ${esc(st.donnees_bus.horaires)} horaires</div>
+        </div>
+      </div>
+    </div>`;
+
+  app.querySelector("table")?.addEventListener("click", async e => {
+    const b = e.target.closest("[data-suppr]"); if (!b) return;
+    if (!confirm(`Supprimer le compte « ${b.dataset.pseudo} » et ses favoris ? C'est définitif.`)) return;
+    b.disabled = true;
+    try {
+      await api("admin/utilisateurs.php", { method: "DELETE", params: { id: b.dataset.suppr } });
+      toast(`Compte « ${b.dataset.pseudo} » supprimé.`); pageAdmin(perime);
+    } catch (err) { toast(err.message, "danger"); b.disabled = false; }
+  });
+  app.querySelectorAll("[data-debloquer]").forEach(b => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      await api("admin/blocages.php", { method: "DELETE", params: { pseudo: b.dataset.debloquer } });
+      toast(`« ${b.dataset.debloquer} » débloqué.`, "success"); pageAdmin(perime);
+    } catch (err) { toast(err.message, "danger"); b.disabled = false; }
+  }));
+}
+
 /* ---------- Démarrage ---------- */
 function appliquerTheme() {                               // thème clair/sombre selon le système
   const mq = matchMedia("(prefers-color-scheme: dark)");
@@ -617,7 +723,14 @@ async function demarrer() {
   window.addEventListener("hashchange", router);
   router();
 
-  // Vérifie qu'une session mémorisée est toujours valide côté serveur
+  // Vérifie qu'une session mémorisée est toujours valide côté serveur, et récupère le rôle
+  if (state.user) {
+    try {
+      const moi = await api("auth/moi.php");
+      if (moi.connecte) { memoriserUser(moi.pseudo, moi.role); majNavigation(); }
+      else { memoriserUser(null); majNavigation(); }
+    } catch { /* serveur injoignable : on garde l'état local */ }
+  }
   if (state.user) {
     try {
       const liste = await api("favoris.php");
