@@ -47,15 +47,18 @@ main:focus { outline: none; }
 /* ----- Hero (page d'accueil) ----- */
 .hero {
   color: #fff;
+  /* Photo de Toulon (stockée dans backend/images/) + voile bleu pour garder le texte lisible.
+     Chemin relatif au fichier CSS : frontend/css/ -> ../../backend/images/ */
   background:
     radial-gradient(1200px 400px at 85% -10%, rgba(255,183,3,.35), transparent 60%),
-    /* Photo de Toulon (frontend/images/toulon.webp) + voile bleu pour garder le texte lisible.
-       Si la photo manque, le dégradé et la couleur de secours s'affichent quand même. */
-    linear-gradient(135deg, rgba(8,53,92,.80), rgba(11,79,138,.60) 55%, rgba(20,163,184,.45)),
-    url("../images/toulon.webp") center / cover no-repeat,
+    linear-gradient(135deg, rgba(8,53,92,.65), rgba(11,79,138,.40) 55%, rgba(20,163,184,.25)),
+    url("../../backend/images/toulon.jpg") center 65% / cover no-repeat,
     var(--mi-bleu-fonce);   /* couleur de secours si l'image ne charge pas */
   padding: 3.5rem 0 4.5rem;
+  min-height: 30rem;               /* bannière plus haute : on voit davantage la photo */
+  display: flex; align-items: center;
 }
+.hero > .container { width: 100%; }
 .hero h1, .hero .lead { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 .hero h1 { font-weight: 800; letter-spacing: -.02em; }
 .hero .lead { color: rgba(255,255,255,.85); }
@@ -130,7 +133,7 @@ main:focus { outline: none; }
 
 /* ----- Mobile ----- */
 @media (max-width: 575.98px) {
-  .hero { padding: 2.25rem 0 3.5rem; }
+  .hero { padding: 2.25rem 0 3.5rem; min-height: 22rem; }
   .fiche-head { padding: 1.1rem; }
 }
 
